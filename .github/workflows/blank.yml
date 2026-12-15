@@ -8,6 +8,9 @@ on:
         required: true
         type: string
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,25 +34,3 @@ jobs:
           cp -r public apkbuild/www
           cd apkbuild
           npm init -y
-          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
-          node -e '
-          const fs = require("fs");
-          fs.writeFileSync("capacitor.config.json", JSON.stringify({
-            appId: "com.aitrader.pro",
-            appName: "AI TRADER PRO",
-            webDir: "www",
-            server: { url: process.env.SITE_URL, cleartext: false }
-          }, null, 2));
-          '
-          npx cap add android
-
-      - name: Собрать APK
-        run: |
-          cd apkbuild/android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: AI-TRADER-PRO-apk
-          path: apkbuild/android/app/build/outputs/apk/debug/app-debug.apk
