@@ -1,35 +1,55 @@
-# Gradle files
-.gradle/
-build/
-.kotlin/
+name: Build APK
 
-# Local configuration file (sdk path, etc)
-local.properties
+on:
+  workflow_dispatch:
+    inputs:
+      site_url:
+        description: "Ссылка на ваш сайт (https://...onrender.com)"
+        required: true
+        type: string
 
-# Log/OS Files
-*.log
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
-# Android Studio generated files and folders
-captures/
-.externalNativeBuild/
-.cxx/
-*.aab
-*.apk
-output-metadata.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
 
-# IntelliJ
-*.iml
-.idea/
-misc.xml
-deploymentTargetDropDown.xml
-render.experimental.xml
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
 
-# Keystore files
-*.jks
-*.keystore
+      - name: Создать Android-проект
+        env:
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          mkdir apkbuild
+          cp -r public apkbuild/www
+          cd apkbuild
+          npm init -y
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
+          node -e '
+          const fs = require("fs");
+          fs.writeFileSync("capacitor.config.json", JSON.stringify({
+            appId: "com.aitrader.pro",
+            appName: "AI TRADER PRO",
+            webDir: "www",
+            server: { url: process.env.SITE_URL, cleartext: false }
+          }, null, 2));
+          '
+          npx cap add android
 
-# Google Services (e.g. APIs or Firebase)
-google-services.json
+      - name: Собрать APK
+        run: |
+          cd apkbuild/android
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-# Android Profiling
-*.hprof
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AI-TRADER-PRO-apk
+          path: apkbuild/android/app/build/outputs/apk/debug/app-debug.apk
